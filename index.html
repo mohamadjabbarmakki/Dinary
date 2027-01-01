@@ -2,7 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="7">
+<meta name="app-ver" content="8">
+<script>(function(){const q=matchMedia('(prefers-color-scheme: dark)');window.getTheme=()=>{try{return localStorage.getItem('dinary-theme')||'system'}catch(e){return window.memTheme||'system'}};
+window.applyTheme=()=>{const t=getTheme(),d=t==='dark'||(t==='system'&&q.matches);document.documentElement.dataset.theme=d?'dark':'light';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#0e1715':'#0f5c4f'};
+applyTheme();q.addEventListener('change',applyTheme);addEventListener('DOMContentLoaded',applyTheme)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="manifest" href="manifest.json">
@@ -14,7 +17,7 @@
 <meta name="claude:search" content="تطبيق عربي لمتابعة المدخول والمصاريف الشهرية بالدينار العراقي. يسجل المستخدم المبالغ حسب التصنيف ويرى المتبقي وتحليل الصرف ومقارنته بالشهر السابق.">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f7f6;--card:#fff;--ink:#16302b;--mute:#6b7f7a;--line:#e3ebe9;--main:#0f5c4f;--bad:#b3362c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+:root{--bg:#f4f7f6;--card:#fff;--ink:#16302b;--mute:#6b7f7a;--line:#e3ebe9;--main:#0f5c4f;--accent:#0f5c4f;--bad:#b3362c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 "Cairo",Tahoma,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:520px;margin:auto;padding:18px 16px calc(150px + env(safe-area-inset-bottom,0px))}
@@ -29,7 +32,7 @@ button{cursor:pointer;width:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .mute{color:var(--mute);font-size:13px}.neg{color:var(--bad)}
 ul{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--line);padding:10px 0}li:last-child{border:0}
-li button{border:0;padding:3px 6px;font-size:13px;color:var(--main)}
+li button{border:0;padding:3px 6px;font-size:13px;color:var(--accent)}
 #sync{margin:6px 2px 0;min-height:22px}
 .av{width:46px;height:46px;border-radius:50%;background:var(--main);color:#fff;border:0;padding:0;overflow:hidden;display:grid;place-items:center;font-weight:800;flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
@@ -57,7 +60,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin-top:12px}label.chk inpu
 .field{display:block;margin-top:10px;font-size:13px;color:var(--mute)}
 nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
 nav button{flex:1;border:0;padding:0;font-size:11px;color:#8a9a96;background:none}nav svg{display:block;margin:0 auto 2px;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav button.sel{color:var(--main);font-weight:800}
+nav button.sel{color:var(--accent);font-weight:800}
 
 #sync.ok{display:none}
 [data-tab="1"]>section:first-child>h2{display:none}
@@ -79,7 +82,7 @@ nav button.sel{color:var(--main);font-weight:800}
 #out:after{content:""!important}
 
 #dTotal{background:linear-gradient(140deg,#0d4239,#16786a);color:#fff;border-radius:24px;padding:20px;margin-top:14px}#dTotal small{opacity:.85}#dTotal .big{font-size:32px;font-weight:800;margin:2px 0 14px}#dTotal .two{display:flex;gap:10px}#dTotal .two div{flex:1;background:#ffffff1f;border-radius:14px;padding:8px 12px;font-size:12px}#dTotal .two b{display:block;font-size:17px}
-#dForm summary{list-style:none;cursor:pointer;text-align:center;color:var(--main)}#dForm summary::-webkit-details-marker{display:none}#dForm summary h2{margin:0}
+#dForm summary{list-style:none;cursor:pointer;text-align:center;color:var(--accent)}#dForm summary::-webkit-details-marker{display:none}#dForm summary h2{margin:0}
 #dTabs{margin:14px 0 10px}#dTabs button{flex:1}
 #dList>li{background:var(--card);border:0;border-radius:16px;padding:12px;margin-bottom:8px}#dList summary{list-style:none;cursor:pointer}#dList summary::-webkit-details-marker{display:none}#dList summary b{white-space:nowrap}
 #dList ul{background:var(--bg);border-radius:12px;padding:0 10px;margin-top:10px}#dList .acts{margin-top:6px;justify-content:start}#dList .pay{background:var(--main);color:#fff;padding:5px 12px}#dList button.neg{color:var(--bad)}#dList li.none{text-align:center}
@@ -89,15 +92,15 @@ nav button.sel{color:var(--main);font-weight:800}
 
 #auth{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column}
 #auth .hero{background:linear-gradient(150deg,#0d4239,#16786a);color:#fff;text-align:center;padding:48px 20px 72px;border-radius:0 0 32px 32px}
-#auth .logo{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;background:#fff;color:var(--main);display:grid;place-items:center;font-size:40px;font-weight:800;box-shadow:0 10px 24px #0004}
+#auth .logo{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;background:#fff;color:var(--accent);display:grid;place-items:center;font-size:40px;font-weight:800;box-shadow:0 10px 24px #0004}
 #auth .hero h1{font-size:28px}#auth .hero p{margin:4px 0 0;opacity:.85;font-size:14px}
 #auth .box{background:var(--card);border-radius:24px;padding:22px 20px;margin:-44px 16px 0;box-shadow:0 10px 30px #0f5c4f1f}
 #auth label{display:block;font-size:13px;color:var(--mute);margin:0 4px 4px}
 #auth input{height:52px;background:var(--bg);border-color:transparent;margin-bottom:14px;text-align:left;direction:ltr}#auth input:focus{border-color:var(--main);background:#fff}
 #auth #pw:placeholder-shown{text-align:right;direction:rtl}
-.pwbox{position:relative}.pwbox input{padding-right:76px}#eye{position:absolute;right:6px;top:8px;border:0;background:none;color:var(--main);font-size:13px;padding:6px 10px}
-#forgot{display:block;border:0;background:none;padding:0 4px;margin:-4px 0 16px;color:var(--main);font-size:13px}
-#in,#up{width:100%;height:52px;font-weight:700}#in{background:var(--main);border-color:var(--main);color:#fff}#up{margin-top:10px;border:1.5px solid var(--main);color:var(--main)}
+.pwbox{position:relative}.pwbox input{padding-right:76px}#eye{position:absolute;right:6px;top:8px;border:0;background:none;color:var(--accent);font-size:13px;padding:6px 10px}
+#forgot{display:block;border:0;background:none;padding:0 4px;margin:-4px 0 16px;color:var(--accent);font-size:13px}
+#in,#up{width:100%;height:52px;font-weight:700}#in{background:var(--main);border-color:var(--main);color:#fff}#up{margin-top:10px;border:1.5px solid var(--main);color:var(--accent)}
 #amsg{text-align:center;color:var(--mute);font-size:13px;margin:12px 0 0}#amsg:empty{display:none}
 #auth .foot{text-align:center;color:var(--mute);font-size:12px;margin:auto 0 0;padding:20px}
 
@@ -116,9 +119,18 @@ nav button.sel{color:var(--main);font-weight:800}
 .stack{display:flex;gap:3px;height:10px;margin-top:14px;border-radius:8px;overflow:hidden}.stack i{display:block;height:100%;}
 #incList summary{list-style:none;cursor:pointer}#incList summary::-webkit-details-marker{display:none}#incList summary b{white-space:nowrap}
 #incList ul{background:var(--bg);border-radius:12px;padding:0 10px;margin-top:10px}#incList ul small{display:block}#incList button.neg{color:var(--bad)}
-#incList>li.addi{padding:0;background:none}.addi button,#incList li.addi button{width:100%;border:1.5px dashed var(--main);border-radius:16px;padding:12px;color:var(--main);font-size:15px;font-weight:700;background:none}
+#incList>li.addi{padding:0;background:none}.addi button,#incList li.addi button{width:100%;border:1.5px dashed var(--main);border-radius:16px;padding:12px;color:var(--accent);font-size:15px;font-weight:700;background:none}
 #incList>li.none{text-align:center}
-#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);z-index:20;color:var(--main);font-size:22px}#splash img{width:92px;height:92px;border-radius:22px}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);z-index:20;color:var(--accent);font-size:22px}#splash img{width:92px;height:92px;border-radius:22px}
+
+.thm{padding:12px 16px}#themes{display:flex;gap:4px;background:var(--bg);border-radius:14px;padding:4px;margin-top:8px}#themes button{flex:1;border:0;background:none;padding:8px 4px;font-size:13px}#themes button.on{background:var(--main);color:#fff}
+html[data-theme=dark]{--bg:#0e1715;--card:#182422;--ink:#e7f0ee;--mute:#94a9a4;--line:#2b3b38;--main:#1d7a68;--accent:#62ccb4;--bad:#f08378;color-scheme:dark;background:#0e1715}
+html[data-theme=dark] nav button{color:#7f938e}html[data-theme=dark] nav button.sel{color:var(--accent)}
+html[data-theme=dark] #auth input:focus{background:var(--bg)}
+html[data-theme=dark] #pName:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--card) inset}
+html[data-theme=dark] #sheet{background:#000a}
+html[data-theme=dark] :focus-visible{outline-color:var(--accent)}
+html[data-theme=dark] .addi button,html[data-theme=dark] #incList li.addi button,html[data-theme=dark] #up{border-color:var(--accent)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -157,7 +169,7 @@ nav button.sel{color:var(--main);font-weight:800}
 <label class="field"><span id="lDob">تاريخ الميلاد</span><input id="pDob" type="date"></label>
 <div class="mute" style="margin:10px 0" id="who" dir="ltr"></div><button id="pSave" style="width:100%" hidden>حفظ التغييرات</button><div id="pMsg" class="mute" role="status"></div></section>
 <section class="acc"><details><summary><h2 id="sh">مصادر المدخول</h2></summary><div class="row"><input id="src" maxlength="40" style="flex:1"><button id="srcAdd">إضافة</button></div><div id="srcList" class="row" style="justify-content:start;margin-top:8px"></div></details></section>
-<section class="acc"><button id="chpw">تغيير كلمة السر</button></section><section class="acc"><button id="lang">English</button></section><section class="acc"><details><summary id="bkSum">نسخة احتياطية</summary><p class="mute" id="bkP">بياناتك محفوظة بحسابك. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.</p><textarea id="bk" rows="4" dir="ltr" aria-label="نص النسخة"></textarea><div class="row" style="justify-content:start;margin-top:8px"><button id="exp">إظهار النسخة</button><button id="imp">استرجاع</button></div></details>
+<section class="acc thm"><span id="lTheme">المظهر</span><div id="themes"><button data-theme-v="light">فاتح</button><button data-theme-v="dark">داكن</button><button data-theme-v="system">حسب الجهاز</button></div></section><section class="acc"><button id="chpw">تغيير كلمة السر</button></section><section class="acc"><button id="lang">English</button></section><section class="acc"><details><summary id="bkSum">نسخة احتياطية</summary><p class="mute" id="bkP">بياناتك محفوظة بحسابك. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.</p><textarea id="bk" rows="4" dir="ltr" aria-label="نص النسخة"></textarea><div class="row" style="justify-content:start;margin-top:8px"><button id="exp">إظهار النسخة</button><button id="imp">استرجاع</button></div></details>
 </section><section class="acc"><button id="out" class="neg">تسجيل الخروج</button></section>
 </div>
 <div id="dock"><button class="fab" id="fab" aria-label="إضافة مبلغ">+</button></div>
@@ -478,5 +490,9 @@ setTimeout(()=>{const a=document.getElementById('splash');if(!a.hidden){a.hidden
 (async()=>{try{const mine=document.querySelector('meta[name="app-ver"]').content;const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/<meta name="app-ver" content="(\d+)">/);
 if(m&&+m[1]>+mine&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);await fetch(location.pathname,{cache:'reload'});location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 </script>
+<script>(function(){const box=document.getElementById('themes');
+const paint=()=>{const en=document.documentElement.lang==='en',n=en?{light:'Light',dark:'Dark',system:'System'}:{light:'فاتح',dark:'داكن',system:'حسب الجهاز'};document.getElementById('lTheme').textContent=en?'Appearance':'المظهر';for(const b of box.children){const v=b.dataset.themeV;b.textContent=n[v];b.className=v===getTheme()?'on':''}};
+box.addEventListener('click',e=>{const v=e.target.dataset.themeV;if(!v)return;window.memTheme=v;try{localStorage.setItem('dinary-theme',v)}catch(x){}applyTheme();paint()});
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});paint()})();</script>
 </body>
 </html>
