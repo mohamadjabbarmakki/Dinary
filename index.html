@@ -34,10 +34,18 @@ ul{list-style:none;margin:0;padding:0}
 li{border-bottom:1px solid var(--line);padding:11px 0}
 li button{border:0;padding:4px 6px;font-size:13px;color:var(--main)}
 label.chk{display:flex;gap:8px;align-items:center;margin-top:12px}label.chk input{width:17px;height:17px;accent-color:var(--main)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
+<div id="auth" style="max-width:360px;margin:auto;padding:40px 20px">
+<h1>Dinary</h1><p class="mute">سجل دخولك حتى تنحفظ بياناتك<br>Sign in to keep your data</p>
+<input id="em" type="email" autocomplete="username" placeholder="الإيميل / Email" dir="ltr">
+<input id="pw" type="password" autocomplete="current-password" placeholder="كلمة السر / Password" dir="ltr" style="margin-top:10px">
+<div class="grid"><button id="in" class="on">دخول / Sign in</button><button id="up">حساب جديد / Sign up</button></div>
+<button id="forgot" style="border:0;margin-top:8px">نسيت كلمة السر؟ / Forgot password?</button>
+<p id="amsg" class="mute" role="status">جاري التحميل…</p></div>
+<main hidden>
 <header><h1>Dinary</h1><button id="lang">English</button><input type="month" id="month" style="width:auto" aria-label="الشهر"></header>
 <p id="sync" class="mute" role="status"></p>
 <section id="sum"></section>
@@ -53,7 +61,8 @@ label.chk{display:flex;gap:8px;align-items:center;margin-top:12px}label.chk inpu
 <label class="chk"><input type="checkbox" id="rec">ثابت شهرياً (يتكرر كل شهر)</label>
 <div class="row" style="margin-top:8px"><span id="msg" class="mute" role="status"></span><span class="row"><button id="cancel" hidden>إلغاء</button><button id="add">إضافة</button></span></div>
 </section>
-<section><h2>المدخول</h2><ul id="incList"></ul></section>
+<section><h2>المدخول</h2><ul id="incList"></ul>
+<div class="row" style="margin-top:12px"><input id="src" maxlength="40" placeholder="مصدر مدخول جديد / New income source" style="flex:1"><button id="srcAdd">إضافة / Add</button></div><div id="srcList" class="row" style="justify-content:start;margin-top:8px"></div></section>
 <section><h2 id="dh">ديون أطلبها</h2>
 <div class="grid"><input id="dAmt" inputmode="decimal" placeholder="المبلغ بالدينار" aria-label="مبلغ الدين"><input id="dFor" placeholder="مقابل شنو؟" aria-label="مقابل شنو"><input id="dDate" type="date" lang="en" aria-label="تاريخ الدين"><input id="dNote" placeholder="ملاحظات: الدين يخص شنو؟" aria-label="ملاحظات"></div>
 <div class="row" style="margin:8px 0"><span id="dMsg" class="mute" role="status"></span><span class="row"><button id="dCancel" hidden>إلغاء</button><button id="dAdd" class="on">إضافة دين</button></span></div>
@@ -62,20 +71,25 @@ label.chk{display:flex;gap:8px;align-items:center;margin-top:12px}label.chk inpu
 <section><h2>المصاريف</h2><button id="undo" hidden>تراجع عن آخر حذف</button><ul id="list"></ul></section>
 <section>
 <details><summary>نسخة احتياطية</summary>
-<p class="mute">بياناتك محفوظة على هذا الجهاز. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.</p>
+<p class="mute">بياناتك محفوظة بحسابك. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.</p>
 <textarea id="bk" rows="4" dir="ltr" aria-label="نص النسخة"></textarea>
 <div class="row" style="justify-content:start;margin-top:8px"><button id="exp">إظهار النسخة</button><button id="imp">استرجاع</button></div>
 </details>
 </section>
+<section><span id="who" class="mute" dir="ltr"></span> <button id="out">تسجيل الخروج / Sign out</button></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const EXP=['طعام','بانزين','اشتراكات النت','مصاريف العائلة','مولدة كهرباء','دهن السيارة','تصليح السيارة','دراسة','مواصلات','ملابس','إيجار وأقساط','ترفيه','غيرها'];
-const INC=['القلب','العين','افالون','الصيدلية'];
+const DEF=['الراتب','عمل إضافي','مدخول آخر'];
+let INC=DEF,SRC=[];
 const $=id=>document.getElementById(id);
 let en=false;try{en=localStorage.getItem('masareefi-lang')==='en'}catch(e){}
 const L=(a,b)=>en?b:a;
-const EN={'طعام':'Food','بانزين':'Petrol','اشتراكات النت':'Internet','مصاريف العائلة':'Family','مولدة كهرباء':'Generator','دهن السيارة':'Car oil','تصليح السيارة':'Car repair','صحة وأدوية':'Health and medicines','دراسة':'Study','مواصلات':'Transport','ملابس':'Clothes','إيجار وأقساط':'Rent and instalments','ترفيه':'Leisure','غيرها':'Other','القلب':'Al-Qalb','العين':'Al-Ayen','افالون':'Avalon','الصيدلية':'Pharmacy','شركة افالون':'Avalon company'};
+const EN={'طعام':'Food','بانزين':'Petrol','اشتراكات النت':'Internet','مصاريف العائلة':'Family','مولدة كهرباء':'Generator','دهن السيارة':'Car oil','تصليح السيارة':'Car repair','صحة وأدوية':'Health and medicines','دراسة':'Study','مواصلات':'Transport','ملابس':'Clothes','إيجار وأقساط':'Rent and instalments','ترفيه':'Leisure','غيرها':'Other','الراتب':'Salary','عمل إضافي':'Extra work','مدخول آخر':'Other income','القلب':'Al-Qalb','العين':'Al-Ayen','افالون':'Avalon','الصيدلية':'Pharmacy','شركة افالون':'Avalon company'};
 const C=c=>en&&EN[c]||c;
 const KEY='masareefi';
 let data=[],type='exp',removed=null,canSave=true;
@@ -87,7 +101,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 $('date').value=today;$('month').value=today.slice(0,7);
-function setType(t){type=t;$('tExp').className=t==='exp'?'on':'';$('tInc').className=t==='inc'?'on':'';$('cat').innerHTML=(t==='exp'?EXP:INC).map(c=>`<option value="${c}">${C(c)}</option>`).join('')}
+function setType(t){type=t;$('tExp').className=t==='exp'?'on':'';$('tInc').className=t==='inc'?'on':'';$('cat').innerHTML=(t==='exp'?EXP:INC).map(c=>`<option value="${esc(c)}">${esc(C(c))}</option>`).join('')}
 const of=(m,t)=>data.filter(x=>x.t===t&&(x.r?x.d.slice(0,7)<=m&&(!x.e||m<=x.e):x.d.startsWith(m)));
 const prev=m=>{const [y,mo]=m.split('-').map(Number);return mo===1?(y-1)+'-12':y+'-'+pad(mo-1)};
 let editing=null;
@@ -186,7 +200,7 @@ $('dList').onclick=ev=>{
 dReset();dRender();
 $('exp').onclick=()=>{$('bk').value=JSON.stringify({data,debts});$('bk').select()};
 $('imp').onclick=()=>{try{let p=JSON.parse($('bk').value);if(!Array.isArray(p)){if(!validD(p.debts)||!valid(p.data))throw 0;debts=p.debts;dSafe=true;dReset();dSave();dRender();p=p.data}if(!valid(p))throw 0;data=p;canSave=true;reset();$('undo').hidden=true;$('msg').textContent=L('تم الاسترجاع.','Restored.');save();render()}catch(e){$('msg').textContent=L('نص النسخة غير صحيح.','Backup text is not valid.')}};
-const TX=[['h1','Dinary','Dinary'],['#tExp','مصروف','Expense'],['#tInc','مدخول','Income'],['#incList','المدخول','Income','h'],['#ana','التحليل','Analysis','h'],['#list','المصاريف','Expenses','h'],['#dh','ديون أطلبها','Owed to me'],['label.chk','ثابت شهرياً (يتكرر كل شهر)','Fixed monthly (repeats)','l'],['#cancel','إلغاء','Cancel'],['#dCancel','إلغاء','Cancel'],['#undo','تراجع عن آخر حذف','Undo last delete'],['summary','نسخة احتياطية','Backup'],['details p','بياناتك محفوظة على هذا الجهاز. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.','Your data is stored on this device. Copy the text to keep it, or paste a backup and press Restore.'],['#dXls','تصدير Excel','Export to Excel'],['#exp','إظهار النسخة','Show backup'],['#imp','استرجاع','Restore'],['#amt','المبلغ بالدينار','Amount (IQD)','p'],['#note','ملاحظة (اختياري)','Note (optional)','p'],['#dAmt','المبلغ بالدينار','Amount (IQD)','p'],['#dNote','ملاحظات: الدين يخص شنو؟','Notes: what is this debt for?','p'],['#dFor','منو اللي تطلبه؟','Who owes you?','p']];
+const TX=[['h1','Dinary','Dinary'],['#tExp','مصروف','Expense'],['#tInc','مدخول','Income'],['#incList','المدخول','Income','h'],['#ana','التحليل','Analysis','h'],['#list','المصاريف','Expenses','h'],['#dh','ديون أطلبها','Owed to me'],['label.chk','ثابت شهرياً (يتكرر كل شهر)','Fixed monthly (repeats)','l'],['#cancel','إلغاء','Cancel'],['#dCancel','إلغاء','Cancel'],['#undo','تراجع عن آخر حذف','Undo last delete'],['summary','نسخة احتياطية','Backup'],['details p','بياناتك محفوظة بحسابك. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.','Your data is saved to your account. Copy the text to keep it, or paste a backup and press Restore.'],['#dXls','تصدير Excel','Export to Excel'],['#exp','إظهار النسخة','Show backup'],['#imp','استرجاع','Restore'],['#amt','المبلغ بالدينار','Amount (IQD)','p'],['#note','ملاحظة (اختياري)','Note (optional)','p'],['#dAmt','المبلغ بالدينار','Amount (IQD)','p'],['#dNote','ملاحظات: الدين يخص شنو؟','Notes: what is this debt for?','p'],['#dFor','منو اللي تطلبه؟','Who owes you?','p']];
 function lang(){
  document.documentElement.lang=L('ar','en');document.documentElement.dir=L('rtl','ltr');
  for(const [q,a,b,k] of TX){let el=document.querySelector(q);if(k==='h')el=el.closest('section').querySelector('h2');
@@ -213,7 +227,7 @@ $('lang').onclick=()=>{en=!en;try{localStorage.setItem('masareefi-lang',en?'en':
 let col=null,ready=false,cloudMode=true,busy=0,latest=null,queue=Promise.resolve(),state=['',''];
 const sent={};
 const status=(a,b)=>{state=[a,b];$('sync').textContent=L(a,b)};
-const docsNow=()=>{const o={};for(const k in sent)if(k!=='debts')o[k]=[];for(const x of data)(o['m-'+x.d.slice(0,7)]||=[]).push(x);o.debts=debts.map(({sure,...x})=>x);return o};
+const docsNow=()=>{const o={};for(const k in sent)if(k.startsWith('m-'))o[k]=[];o.sources=SRC;for(const x of data)(o['m-'+x.d.slice(0,7)]||=[]).push(x);o.debts=debts.map(({sure,...x})=>x);return o};
 function push(){
  if(!col||!ready)return;
  for(const [k,items] of Object.entries(docsNow())){
@@ -226,8 +240,8 @@ function apply(snap){
  if(snap.metadata.fromCache)return;
  if(busy){latest=snap;return}
  latest=null;
- let nd=[],nb=[];const seen={};
- for(const doc of snap.docs){const items=JSON.parse(JSON.stringify(doc.data().items||[]));seen[doc.id]=JSON.stringify(items);if(doc.id==='debts')nb=items;else nd.push(...items)}
+ let nd=[],nb=[],ns=[];const seen={};
+ for(const doc of snap.docs){const items=JSON.parse(JSON.stringify(doc.data().items||[]));seen[doc.id]=JSON.stringify(items);if(doc.id==='debts')nb=items;else if(doc.id==='sources')ns=items;else nd.push(...items)}
  if(!valid(nd)||!validD(nb)){status('بيانات الحساب غير مقروءة، لا تضيف شي.','Account data could not be read.');ready=false;return}
  const changed=Object.keys({...seen,...sent}).some(k=>seen[k]!==sent[k]);
  for(const k in sent)delete sent[k];Object.assign(sent,seen);
@@ -235,24 +249,46 @@ function apply(snap){
  const first=!ready;ready=true;
  if(first&&!moved){
   const add=(cloud,local)=>{const h=new Set(cloud.map(x=>JSON.stringify(x)));return cloud.concat(local.filter(x=>!h.has(JSON.stringify(x))))};
-  nd=add(nd,data);nb=add(nb,debts);
+  nd=add(nd,data);nb=add(nb,debts);ns=add(ns,nd.filter(x=>x.t==='inc'&&!DEF.includes(x.c)).map(x=>x.c).filter((c,i,a)=>a.indexOf(c)===i));
  }
- if(changed||first){data=nd;debts=nb;$('undo').hidden=true;reset();dReset();render();dRender()}
+ if(changed||first){data=nd;debts=nb;setSrc(ns);$('undo').hidden=true;reset();dReset();render();dRender()}
  status('محفوظ بحسابك ✓','Saved to your account ✓');
  if(first&&!moved){push();queue.then(()=>{if(!busy&&Object.entries(docsNow()).every(([k,v])=>!v.length||sent[k]))try{localStorage.setItem('masareefi-moved','1')}catch(e){}})}
 }
 document.querySelector('main').addEventListener('click',ev=>{if(cloudMode&&!ready&&ev.target.closest('button:not(#lang)')){ev.stopPropagation();$('sync').scrollIntoView()}},true);
 $('lang').addEventListener('click',()=>status(...state));
-const local=()=>{cloudMode=false;status('بياناتك محفوظة على هذا الجهاز. خذ نسخة احتياطية بانتظام.','Data is saved on this device. Back it up regularly.')};
-(async()=>{
- try{
-  const db=await window.claude?.use('db'),user=await window.claude?.use('user'),id=user&&await user.id();
-  if(!db||!id)return local();
-  col=db.collection('data/users/'+id);
-  const t=setTimeout(()=>{if(!ready)status('ما گدرت أوصل لبياناتك بعد. تأكد من الإنترنت.','Cannot reach your data yet. Check your connection.')},10000);
-  col.limit(1000).onSnapshot(q=>{apply(q);if(ready)clearTimeout(t)},()=>{ready=false;status('انقطع الاتصال بالحساب. أعد فتح التطبيق.','Lost connection to your account. Reopen the app.')});
- }catch(e){local()}
-})();
+function setSrc(a){SRC=a;INC=a.length?a:DEF;$('srcList').innerHTML=a.map((c,i)=>`<button data-src="${i}">${esc(C(c))} ✕</button>`).join('')}
+$('srcAdd').onclick=()=>{const v=$('src').value.trim();if(!v||SRC.includes(v))return;setSrc([...SRC,v]);$('src').value='';setType(type);push()};
+$('srcList').onclick=ev=>{const i=ev.target.dataset.src;if(i===undefined)return;setSrc(SRC.filter((_,k)=>k!==+i));setType(type);push()};
+const say=(a,b)=>{$('amsg').textContent=a+' / '+b};
+function start(){
+ if(!window.firebase){say('تعذر الاتصال، تأكد من الإنترنت وأعد الفتح','Cannot connect');return}
+ firebase.initializeApp({apiKey:"AIzaSyAKupcUip6X9Bf0jgSlHLuGGsE3Mq8NGFQ",authDomain:"dinary1.firebaseapp.com",projectId:"dinary1",storageBucket:"dinary1.firebasestorage.app",messagingSenderId:"892193529914",appId:"1:892193529914:web:d33b3b1ad767ba19f8d503"});
+ const auth=firebase.auth(),db=firebase.firestore();
+ const creds=()=>[$('em').value.trim(),$('pw').value];
+ const fail=e=>{const c=e.code||'';
+  if(c.includes('email-already'))say('هذا الإيميل مسجل، اضغط دخول','Email already registered');
+  else if(c.includes('weak'))say('كلمة السر 6 أحرف على الأقل','Password too short');
+  else if(c.includes('network'))say('تأكد من الإنترنت','Check your connection');
+  else if(c.includes('too-many'))say('محاولات كثيرة، انتظر شوية','Too many attempts');
+  else say('الإيميل أو كلمة السر غير صحيحة','Wrong email or password')};
+ $('in').onclick=()=>auth.signInWithEmailAndPassword(...creds()).catch(fail);
+ $('up').onclick=()=>auth.createUserWithEmailAndPassword(...creds()).catch(fail);
+ $('forgot').onclick=()=>auth.sendPasswordResetEmail(creds()[0]).then(()=>say('إذا الإيميل مسجل يوصلك رابط، شوف Spam هم','Check your email and spam'),fail);
+ $('out').onclick=async()=>{
+  if(busy){status('انتظر حتى يخلص الحفظ','Wait for saving to finish');$('sync').scrollIntoView();return}
+  await auth.signOut();try{['masareefi','masareefi-debts','masareefi-moved'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
+ let off=null;
+ auth.onAuthStateChanged(u=>{
+  document.querySelector('main').hidden=!u;$('auth').hidden=!!u;
+  if(off){off();off=null}
+  if(!u){say('أدخل الإيميل وكلمة السر','Enter email and password');return}
+  $('who').textContent=u.email;$('pw').value='';
+  col=db.collection('users/'+u.uid+'/data');status('جاري تحميل بياناتك…','Loading your data…');
+  off=col.limit(1000).onSnapshot({includeMetadataChanges:true},apply,()=>{ready=false;status('تعذر الوصول لبياناتك. أعد فتح التطبيق.','Cannot reach your data. Reopen the app.')});
+ });
+}
+start();
 lang();status(...state);
 </script>
 </body>
