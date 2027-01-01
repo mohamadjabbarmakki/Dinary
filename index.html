@@ -107,6 +107,16 @@ nav button.sel{color:var(--main);font-weight:800}
 #srcList button{padding:6px 14px;border-radius:20px;background:var(--bg);border:0;font-size:14px}
 .acc details[open] summary:after{transform:rotate(-90deg)}[dir=ltr] .acc details[open] summary:after{transform:rotate(90deg)}
 #atitle{font-size:18px;text-align:center;margin:0 0 14px}#amsg.err{color:var(--bad)}#in:disabled{opacity:.6}
+
+[data-tab="1"]>section:nth-child(2){background:none;padding:0}[data-tab="1"]>section:nth-child(2)>h2{margin:6px 4px 8px;color:var(--mute)}
+#incList>li{border:0;background:var(--card);border-radius:16px;padding:12px;margin-bottom:8px}
+#incList>li.ih{background:linear-gradient(140deg,#0d4239,#16786a);color:#fff;border-radius:24px;padding:18px 20px}.ih small{opacity:.85}.ih .big{font-size:30px;font-weight:800;margin:0 0 6px}
+.chip{display:inline-block;background:#ffffff26;border-radius:20px;padding:2px 12px;font-size:12px}
+.stack{display:flex;gap:3px;height:10px;margin-top:14px;border-radius:8px;overflow:hidden}.stack i{display:block;height:100%;}
+#incList summary{list-style:none;cursor:pointer}#incList summary::-webkit-details-marker{display:none}#incList summary b{white-space:nowrap}
+#incList ul{background:var(--bg);border-radius:12px;padding:0 10px;margin-top:10px}#incList ul small{display:block}#incList button.neg{color:var(--bad)}
+#incList>li.addi{padding:0;background:none}.addi button,#incList li.addi button{width:100%;border:1.5px dashed var(--main);border-radius:16px;padding:12px;color:var(--main);font-size:15px;font-weight:700;background:none}
+#incList>li.none{text-align:center}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -162,13 +172,13 @@ nav button.sel{color:var(--main);font-weight:800}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const EXP=['طعام','بانزين','اشتراكات النت','مصاريف العائلة','مصاريف شخصية','مولدة كهرباء','دهن السيارة','تصليح السيارة','صحة وأدوية','دراسة','مواصلات','ملابس','إيجار وأقساط','ترفيه','غيرها'];
+const EXP=['طعام','بانزين','اشتراكات النت','اشتراكات التطبيقات','مصاريف العائلة','مصاريف شخصية','مولدة كهرباء','دهن السيارة','تصليح السيارة','صحة وأدوية','دراسة','مواصلات','ملابس','إيجار وأقساط','ترفيه','غيرها'];
 const DEF=['الراتب','عمل إضافي','مدخول آخر'];
 let INC=DEF,SRC=[];
 const $=id=>document.getElementById(id);
 let en=false;try{en=localStorage.getItem('masareefi-lang')==='en'}catch(e){}
 const L=(a,b)=>en?b:a;
-const EN={'طعام':'Food','بانزين':'Petrol','اشتراكات النت':'Internet','مصاريف العائلة':'Family','مصاريف شخصية':'Personal','مولدة كهرباء':'Generator','دهن السيارة':'Car oil','تصليح السيارة':'Car repair','صحة وأدوية':'Health and medicines','دراسة':'Study','مواصلات':'Transport','ملابس':'Clothes','إيجار وأقساط':'Rent and instalments','ترفيه':'Leisure','غيرها':'Other','الراتب':'Salary','عمل إضافي':'Extra work','مدخول آخر':'Other income','القلب':'Al-Qalb','العين':'Al-Ayen','افالون':'Avalon','الصيدلية':'Pharmacy','شركة افالون':'Avalon company'};
+const EN={'طعام':'Food','بانزين':'Petrol','اشتراكات النت':'Internet','اشتراكات التطبيقات':'App subscriptions','مصاريف العائلة':'Family','مصاريف شخصية':'Personal','مولدة كهرباء':'Generator','دهن السيارة':'Car oil','تصليح السيارة':'Car repair','صحة وأدوية':'Health and medicines','دراسة':'Study','مواصلات':'Transport','ملابس':'Clothes','إيجار وأقساط':'Rent and instalments','ترفيه':'Leisure','غيرها':'Other','الراتب':'Salary','عمل إضافي':'Extra work','مدخول آخر':'Other income','القلب':'Al-Qalb','العين':'Al-Ayen','افالون':'Avalon','الصيدلية':'Pharmacy','شركة افالون':'Avalon company'};
 const C=c=>en&&EN[c]||c;
 const KEY='masareefi';
 let data=[],type='exp',removed=null,canSave=true;
@@ -187,7 +197,7 @@ let editing=null;
 function reset(){editing=null;$('amt').value=$('note').value='';$('rec').checked=false;$('date').disabled=false;$('date').value=today;$('cancel').hidden=true;$('add').textContent=L('إضافة','Add');$('fh').textContent=L('إضافة مبلغ','Add amount');setType(type)}
 const total=a=>a.reduce((s,x)=>s+x.a,0);
 const group=a=>a.reduce((o,x)=>(o[x.c]=(o[x.c]||0)+x.a,o),{});
-const PAL={'طعام':'#e08a3c','بانزين':'#3f6fb5','اشتراكات النت':'#7a5ab5','مصاريف العائلة':'#c4537a','مصاريف شخصية':'#3d9a78','مولدة كهرباء':'#c79a1e','دهن السيارة':'#5b6b7a','تصليح السيارة':'#a8553a','صحة وأدوية':'#c0453f','دراسة':'#2f8f9d','مواصلات':'#4a7d3a','ملابس':'#9c4f9c','إيجار وأقساط':'#8a6d4b','ترفيه':'#d2692f'};
+const PAL={'طعام':'#e08a3c','بانزين':'#3f6fb5','اشتراكات النت':'#7a5ab5','اشتراكات التطبيقات':'#5560c9','مصاريف العائلة':'#c4537a','مصاريف شخصية':'#3d9a78','مولدة كهرباء':'#c79a1e','دهن السيارة':'#5b6b7a','تصليح السيارة':'#a8553a','صحة وأدوية':'#c0453f','دراسة':'#2f8f9d','مواصلات':'#4a7d3a','ملابس':'#9c4f9c','إيجار وأقساط':'#8a6d4b','ترفيه':'#d2692f'};
 const color=c=>PAL[c]||'#6b7f7a';
 function render(){
  data.forEach(x=>{if(x.c==='فواتير وكهرباء ومولدة')x.c='مولدة كهرباء'});
@@ -218,7 +228,10 @@ function render(){
  }
  $('ana').innerHTML=h;
  const rows=(a,none)=>[...a].sort((p,q)=>q.d.localeCompare(p.d)).map(x=>`<li class="row"><span>${esc(C(x.c))}${x.n?L('، ',', ')+esc(x.n):''}<br><span class="mute">${x.r?L('ثابت شهرياً','Monthly'):esc(x.d)}</span></span><span class="row"><b class="${x.t==='inc'?'':'neg'}">${x.t==='inc'?L('وارد','In'):L('صرف','Out')} ${fmt(x.a)}</b><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')||`<li class="mute">${none}</li>`;
- $('incList').innerHTML=rows(i,L('لا يوجد مدخول في هذا الشهر.','No income this month.'));
+ {const num=n=>Math.round(n).toLocaleString('en-US'),src=Object.entries(group(i)).sort((a,b)=>b[1]-a[1]),PI=total(of(prev(m),'inc')),d=I-PI,was=new Set([...document.querySelectorAll('#incList details[open]')].map(x=>x.dataset.c)),col=['#35b39a','#3f6fb5','#d2a752','#d9775a','#7a5ab5','#5b6b7a'];
+ const head=`<li class="ih"><small>${L('مجموع مدخول الشهر','Income this month')}</small><div class="big"><bdi>${fmt(I)}</bdi></div>${PI&&I?`<span class="chip">${d>=0?'▲':'▼'} <bdi>${num(Math.abs(d))}</bdi> ${L('عن الشهر السابق','vs last month')}</span>`:''}${I?`<div class="stack">${src.map(([c,v],k)=>`<i style="width:${v/I*100}%;background:${col[k%6]}"></i>`).join('')}</div>`:''}</li>`;
+ const list=src.map(([c,v],k)=>{const it=i.filter(x=>x.c===c);return `<li><details data-c="${esc(c)}" ${was.has(c)?'open':''}><summary class="r"><i style="background:${col[k%6]}">${esc(C(c).replace(/^ال/,'').slice(0,1))}</i><span>${esc(C(c))}<small>${Math.round(v/I*100)}% · ${L('العدد','Count')}: ${it.length}</small></span><b>${num(v)}</b></summary><ul>${[...it].sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<li class="row"><span><b>${fmt(x.a)}</b><small class="mute">${x.r?L('ثابت شهرياً','Monthly'):`<bdi>${esc(x.d)}</bdi>`}${x.n?' · '+esc(x.n):''}</small></span><span class="row"><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}" class="neg">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')}</ul></details></li>`}).join('')||`<li class="mute none">${L('ماكو مدخول بهذا الشهر.','No income this month.')}</li>`;
+ $('incList').innerHTML=head+list+`<li class="addi"><button data-addinc="1">${L('+ إضافة مدخول','+ Add income')}</button></li>`}
  const day=x=>x.r?L('ثابت شهرياً','Monthly'):esc(x.d);
  const icon=c=>`<i style="background:${color(c)}">${esc(C(c).slice(0,1))}</i>`;
  const open=new Set([...document.querySelectorAll('#list details[open]')].map(d=>d.dataset.c));
@@ -456,5 +469,6 @@ labels();go(0);
 for(const id of ['pName','pDob']){const f=document.getElementById(id);for(const ev of ['input','change'])f.addEventListener(ev,()=>{b.hidden=false;m.textContent=''})}
 b.addEventListener('click',()=>{document.activeElement.blur();b.hidden=true});
 new MutationObserver(()=>{clearTimeout(t);const x=m.textContent;if(!x)return;if(/تعذر|Could not|ما /.test(x)){b.hidden=false;return}t=setTimeout(()=>m.textContent='',2500)}).observe(m,{childList:true})})();</script>
+<script>document.getElementById('incList').addEventListener('click',e=>{if(!e.target.closest('[data-addinc]'))return;document.getElementById('fab').click();document.getElementById('tInc').click()});</script>
 </body>
 </html>
