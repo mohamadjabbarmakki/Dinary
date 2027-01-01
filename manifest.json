@@ -1,0 +1,19 @@
+{
+ "name": "Dinary",
+ "short_name": "Dinary",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "ar",
+ "dir": "rtl",
+ "background_color": "#f4f7f6",
+ "theme_color": "#0f5c4f",
+ "icons": [
+  {
+   "src": "icon.png?v=2",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
