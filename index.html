@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="9">
+<meta name="app-ver" content="10">
 <script>(function(){const q=matchMedia('(prefers-color-scheme: dark)');window.getTheme=()=>{try{return localStorage.getItem('dinary-theme')||'system'}catch(e){return window.memTheme||'system'}};
 window.applyTheme=()=>{const t=getTheme(),d=t==='dark'||(t==='system'&&q.matches);document.documentElement.dataset.theme=d?'dark':'light';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#0e1715':'#0f5c4f'};
 applyTheme();q.addEventListener('change',applyTheme);addEventListener('DOMContentLoaded',applyTheme)})();</script>
@@ -136,6 +136,11 @@ html[data-theme=dark] .addi button,html[data-theme=dark] #incList li.addi button
 #sList>li{background:var(--card);border:0;border-radius:16px;padding:12px;margin-bottom:8px}#sList li.none{text-align:center}#sList b{white-space:nowrap}#sList .plus{color:var(--accent)}#sList button{color:var(--mute)}#sList button.neg{color:var(--bad)}
 #sSheet{position:fixed;inset:0;background:#0006;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}#sSheet section{width:100%;max-width:520px;max-height:85dvh;overflow:auto;margin:0;border-radius:24px}#sSheet .grid{grid-template-columns:1fr}#sAmt{font-size:28px;font-weight:800;text-align:center}
 html[data-theme=dark] #sSheet{background:#000a}
+#recent button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lp{position:fixed;inset:0;background:#0006;z-index:11;display:flex;align-items:center;justify-content:center;padding:24px}#lp section{width:100%;max-width:340px;margin:0;border-radius:24px;text-align:center}#lp p{margin:0 0 14px}#lp button{width:100%;margin-top:8px;padding:12px}#lpDel{background:#a8473a;border-color:#a8473a;color:#fff;font-weight:700}
+#rh small{font-weight:400;font-size:12px;margin-inline-start:8px}
+html[data-theme=dark] #lp{background:#000a}
+#appBox{margin-top:10px}#appChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#appChips button{padding:4px 12px;border-radius:20px;font-size:13px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -171,6 +176,7 @@ html[data-theme=dark] #sSheet{background:#000a}
 <div data-tab="5"><div id="sTotal"></div>
 <div class="row" style="margin-top:12px"><button id="sIn" style="flex:1"></button><button id="sOut" style="flex:1"></button></div>
 <div id="sMsg" class="mute" role="status"></div><h2 id="sH" class="mute" style="margin:16px 4px 8px"></h2><ul id="sList"></ul></div>
+<div id="lp" hidden><section><h2 id="lpT"></h2><p id="lpS" class="mute"></p><button id="lpDel"></button><button id="lpNo"></button></section></div>
 <div id="sSheet" hidden><section><div class="row"><h2 id="sTitle" style="margin:0"></h2><button id="sX" aria-label="إغلاق">✕</button></div>
 <div id="sCur" class="row" style="margin-top:10px"><button data-u="IQD" style="flex:1"></button><button data-u="USD" style="flex:1"></button></div>
 <div class="grid"><input id="sAmt" inputmode="decimal"><input id="sNote"><input id="sDate" type="date" lang="en"></div>
@@ -189,6 +195,7 @@ html[data-theme=dark] #sSheet{background:#000a}
 <div class="row"><h2 id="fh" style="margin:0">إضافة مبلغ</h2><button id="close" aria-label="إغلاق">✕</button></div>
 <div class="row" style="margin-top:10px"><button id="tExp" class="on" style="flex:1">مصروف</button><button id="tInc" style="flex:1">مدخول</button></div>
 <div class="grid"><input id="amt" inputmode="decimal" placeholder="المبلغ بالدينار" aria-label="المبلغ"><select id="cat" aria-label="التصنيف"></select></div>
+<div id="appBox" hidden><div id="appChips"></div><input id="appName" maxlength="40" autocomplete="off"></div>
 <details id="more"><summary id="moreS">تفاصيل: التاريخ، ملاحظة، ثابت شهرياً</summary><div class="grid"><input id="date" type="date" aria-label="التاريخ"><input id="note" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة"></div><label class="chk"><input type="checkbox" id="rec">ثابت شهرياً (يتكرر كل شهر)</label></details>
 <div class="row"><span id="msg" class="mute" role="status"></span><span class="row"><button id="cancel" hidden>إلغاء</button><button id="add">إضافة</button></span></div>
 </section></div>
@@ -217,11 +224,21 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 $('date').value=today;$('month').value=today.slice(0,7);
-function setType(t){type=t;$('tExp').className=t==='exp'?'on':'';$('tInc').className=t==='inc'?'on':'';$('cat').innerHTML=(t==='exp'?EXP:INC).map(c=>`<option value="${esc(c)}">${esc(C(c))}</option>`).join('')}
+const SUB='اشتراكات التطبيقات',APPS=['Netflix','YouTube','Spotify','iCloud','ChatGPT','Claude','شاهد'];
+function appUI(){
+ const on=type==='exp'&&$('cat').value===SUB;$('appBox').hidden=!on;if(!on)return;
+ const cur=$('appName').value.trim(),all=[...new Set([...APPS,...data.map(x=>x.app).filter(Boolean)])];
+ $('appName').placeholder=L('اسم التطبيق (اختار أو اكتب)','App name (pick or type)');
+ $('appChips').innerHTML=all.map(a=>`<button type="button" data-app="${esc(a)}" class="${a===cur?'on':''}">${esc(a)}</button>`).join('');
+}
+$('cat').addEventListener('change',appUI);$('appName').addEventListener('input',appUI);
+$('appChips').onclick=ev=>{const a=ev.target.dataset.app;if(!a)return;$('appName').value=$('appName').value===a?'':a;appUI()};
+const title=x=>C(x.c)+(x.app?' · '+x.app:'');
+function setType(t){type=t;$('tExp').className=t==='exp'?'on':'';$('tInc').className=t==='inc'?'on':'';$('cat').innerHTML=(t==='exp'?EXP:INC).map(c=>`<option value="${esc(c)}">${esc(C(c))}</option>`).join('');appUI()}
 const of=(m,t)=>data.filter(x=>x.t===t&&(x.r?x.d.slice(0,7)<=m&&(!x.e||m<=x.e):x.d.startsWith(m)));
 const prev=m=>{const [y,mo]=m.split('-').map(Number);return mo===1?(y-1)+'-12':y+'-'+pad(mo-1)};
 let editing=null;
-function reset(){editing=null;$('amt').value=$('note').value='';$('rec').checked=false;$('date').disabled=false;$('date').value=today;$('cancel').hidden=true;$('add').textContent=L('إضافة','Add');$('fh').textContent=L('إضافة مبلغ','Add amount');setType(type)}
+function reset(){editing=null;$('amt').value=$('note').value=$('appName').value='';$('rec').checked=false;$('date').disabled=false;$('date').value=today;$('cancel').hidden=true;$('add').textContent=L('إضافة','Add');$('fh').textContent=L('إضافة مبلغ','Add amount');setType(type)}
 const total=a=>a.reduce((s,x)=>s+x.a,0);
 const group=a=>a.reduce((o,x)=>(o[x.c]=(o[x.c]||0)+x.a,o),{});
 const PAL={'طعام':'#e08a3c','بانزين':'#3f6fb5','اشتراكات النت':'#7a5ab5','اشتراكات التطبيقات':'#5560c9','مصاريف العائلة':'#c4537a','مصاريف شخصية':'#3d9a78','مولدة كهرباء':'#c79a1e','دهن السيارة':'#5b6b7a','تصليح السيارة':'#a8553a','صحة وأدوية':'#c0453f','دراسة':'#2f8f9d','مواصلات':'#4a7d3a','ملابس':'#9c4f9c','إيجار وأقساط':'#8a6d4b','ترفيه':'#d2692f'};
@@ -254,7 +271,7 @@ function render(){
   h+='<ul>'+tips.map(t=>`<li>${t}</li>`).join('')+'</ul>';
  }
  $('ana').innerHTML=h;
- const rows=(a,none)=>[...a].sort((p,q)=>q.d.localeCompare(p.d)).map(x=>`<li class="row"><span>${esc(C(x.c))}${x.n?L('، ',', ')+esc(x.n):''}<br><span class="mute">${x.r?L('ثابت شهرياً','Monthly'):esc(x.d)}</span></span><span class="row"><b class="${x.t==='inc'?'':'neg'}">${x.t==='inc'?L('وارد','In'):L('صرف','Out')} ${fmt(x.a)}</b><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')||`<li class="mute">${none}</li>`;
+ const rows=(a,none)=>[...a].sort((p,q)=>q.d.localeCompare(p.d)).map(x=>`<li class="row"><span>${esc(title(x))}${x.n?L('، ',', ')+esc(x.n):''}<br><span class="mute">${x.r?L('ثابت شهرياً','Monthly'):esc(x.d)}</span></span><span class="row"><b class="${x.t==='inc'?'':'neg'}">${x.t==='inc'?L('وارد','In'):L('صرف','Out')} ${fmt(x.a)}</b><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')||`<li class="mute">${none}</li>`;
  {const num=n=>Math.round(n).toLocaleString('en-US'),src=Object.entries(group(i)).sort((a,b)=>b[1]-a[1]),PI=total(of(prev(m),'inc')),d=I-PI,was=new Set([...document.querySelectorAll('#incList details[open]')].map(x=>x.dataset.c)),col=['#35b39a','#3f6fb5','#d2a752','#d9775a','#7a5ab5','#5b6b7a'];
  const head=`<li class="ih"><small>${L('مجموع مدخول الشهر','Income this month')}</small><div class="big"><bdi>${fmt(I)}</bdi></div>${PI&&I?`<span class="chip">${d>=0?'▲':'▼'} <bdi>${num(Math.abs(d))}</bdi> ${L('عن الشهر السابق','vs last month')}</span>`:''}${I?`<div class="stack">${src.map(([c,v],k)=>`<i style="width:${v/I*100}%;background:${col[k%6]}"></i>`).join('')}</div>`:''}</li>`;
  const list=src.map(([c,v],k)=>{const it=i.filter(x=>x.c===c);return `<li><details data-c="${esc(c)}" ${was.has(c)?'open':''}><summary class="r"><i style="background:${col[k%6]}">${esc(C(c).replace(/^ال/,'').slice(0,1))}</i><span>${esc(C(c))}<small>${Math.round(v/I*100)}% · ${L('العدد','Count')}: ${it.length}</small></span><b>${num(v)}</b></summary><ul>${[...it].sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<li class="row"><span><b>${fmt(x.a)}</b><small class="mute">${x.r?L('ثابت شهرياً','Monthly'):`<bdi>${esc(x.d)}</bdi>`}${x.n?' · '+esc(x.n):''}</small></span><span class="row"><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}" class="neg">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')}</ul></details></li>`}).join('')||`<li class="mute none">${L('ماكو مدخول بهذا الشهر.','No income this month.')}</li>`;
@@ -263,7 +280,7 @@ function render(){
  const icon=c=>`<i style="background:${color(c)}">${esc(C(c).slice(0,1))}</i>`;
  const open=new Set([...document.querySelectorAll('#list details[open]')].map(d=>d.dataset.c));
  $('list').innerHTML=cats.map(([c,v])=>{const it=e.filter(x=>x.c===c);return `<li><details data-c="${esc(c)}" ${open.has(c)?'open':''}><summary class="r">${icon(c)}<span>${esc(C(c))}<small>${L('العدد','Count')}: ${it.length}</small></span><b>${fmt(v)}</b></summary><ul>${rows(it,'')}</ul></details></li>`}).join('')||`<li class="mute">${L('لا توجد مصاريف في هذا الشهر.','No expenses this month.')}</li>`;
- $('recent').innerHTML=[...e].sort((p,q)=>(q.r?'':q.d).localeCompare(p.r?'':p.d)).slice(0,5).map(x=>`<li><button data-edit="${data.indexOf(x)}" class="r">${icon(x.c)}<span>${esc(C(x.c))}<small>${day(x)}${x.n?' · '+esc(x.n):''}</small></span><b>${Math.round(x.a).toLocaleString('en-US')}</b></button></li>`).join('')||`<li class="mute">${L('اضغط + لإضافة أول مصروف.','Tap + to add your first expense.')}</li>`;
+ $('recent').innerHTML=[...e].sort((p,q)=>(q.r?'':q.d).localeCompare(p.r?'':p.d)).slice(0,5).map(x=>`<li><button data-edit="${data.indexOf(x)}" class="r">${icon(x.c)}<span>${esc(title(x))}<small>${day(x)}${x.n?' · '+esc(x.n):''}</small></span><b>${Math.round(x.a).toLocaleString('en-US')}</b></button></li>`).join('')||`<li class="mute">${L('اضغط + لإضافة أول مصروف.','Tap + to add your first expense.')}</li>`;
 }
 $('tExp').onclick=()=>setType('exp');$('tInc').onclick=()=>setType('inc');
 $('month').onchange=()=>{if(!$('month').value)$('month').value=today.slice(0,7);reset();render()};
@@ -273,6 +290,7 @@ $('add').onclick=()=>{
  if(!(a>0)||!isFinite(a)||!d){$('msg').textContent=L('اكتب مبلغاً صحيحاً وحدد التاريخ.','Enter a valid amount and date.');return}
  const x={t:type,a,c:$('cat').value,d,n:$('note').value.trim()};
  if($('rec').checked)x.r=true;
+ if(x.t==='exp'&&x.c===SUB&&$('appName').value.trim())x.app=$('appName').value.trim();
  if(editing===null)data.push(x);
  else{
   const o=data[editing];
@@ -288,15 +306,17 @@ $('recent').onclick=$('incList').onclick=$('list').onclick=ev=>{
  if(edit!==undefined){
   const x=data[+edit];setType(x.t);editing=+edit;
   if(![...$('cat').options].some(o=>o.value===x.c))$('cat').add(new Option(x.c,x.c));
-  $('cat').value=x.c;$('amt').value=commas(x.a);$('note').value=x.n||'';$('rec').checked=!!x.r;
+  $('cat').value=x.c;$('appName').value=x.app||'';appUI();$('amt').value=commas(x.a);$('note').value=x.n||'';$('rec').checked=!!x.r;
   $('date').value=x.r&&x.d.slice(0,7)<m?m+'-01':x.d;$('date').disabled=!!x.r;
   $('cancel').hidden=false;$('add').textContent=L('حفظ التعديل','Save changes');$('fh').textContent=L('تعديل المبلغ','Edit amount');
   $('msg').textContent=x.r?L('التعديل يسري من هذا الشهر وما بعده.','Changes apply from this month on.'):'';
   $('sheet').hidden=false;$('more').open=true;return;
  }
- if(id===undefined)return;
- removed=JSON.stringify(data);const x=data[+id];
- if(x.r&&x.d.slice(0,7)<m)x.e=prev(m);else data.splice(+id,1);
+ if(id!==undefined)delAt(+id,m);
+};
+function delAt(id,m){
+ removed=JSON.stringify(data);const x=data[id];
+ if(x.r&&x.d.slice(0,7)<m)x.e=prev(m);else data.splice(id,1);
  reset();$('undo').hidden=false;save();render();
 };
 $('undo').onclick=()=>{data=JSON.parse(removed);$('undo').hidden=true;reset();save();render()};
@@ -549,6 +569,26 @@ if(window.firebase)firebase.auth().onAuthStateChanged(u=>{if(off){off();off=null
  ref=firebase.firestore().doc('users/'+u.uid+'/savings/main');
  off=ref.onSnapshot({includeMetadataChanges:true},d=>{if(d.metadata.fromCache||d.metadata.hasPendingWrites)return;const a=(d.data()||{}).items||[];if(!valid(a)){msg('بيانات المدخرات غير مقروءة.','Savings data could not be read.');return}items=a;loaded=true;sure=null;msg();draw()},()=>msg('تعذر تحميل المدخرات.','Could not load savings.'))});
 draw();
+})();</script>
+<script>(function(){
+let timer=0,held=false,x0=0,y0=0,item=null,at=0;
+const list=$('recent'),box=$('lp'),stop=()=>clearTimeout(timer),close=()=>{box.hidden=true;item=null};
+const hint=()=>{$('rh').innerHTML=esc(L('آخر المصاريف','Recent expenses'))+'<small>'+L('اضغط مطولاً للحذف','Hold to delete')+'</small>'};
+function open(k){
+ const x=data[k];if(!x)return;held=true;at=Date.now();item=JSON.stringify(x);
+ $('lpT').textContent=title(x)+' · '+fmt(x.a);
+ $('lpS').textContent=x.r?L('مصروف ثابت: يتوقف من هذا الشهر وما بعده.','Monthly item: stops from this month on.'):x.d+(x.n?' · '+x.n:'');
+ $('lpDel').textContent=L('حذف','Delete');$('lpNo').textContent=L('إلغاء','Cancel');box.hidden=false;
+}
+list.addEventListener('pointerdown',e=>{stop();held=false;const b=e.target.closest('[data-edit]');if(!b)return;x0=e.clientX;y0=e.clientY;timer=setTimeout(()=>open(+b.dataset.edit),500)});
+list.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
+for(const t of ['pointerup','pointercancel','pointerleave'])list.addEventListener(t,stop);
+list.addEventListener('contextmenu',e=>e.preventDefault());
+// the click that follows a long press must not open the edit window
+list.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
+$('lpNo').onclick=close;box.onclick=e=>{if(e.target===box&&Date.now()-at>700)close()};
+$('lpDel').onclick=()=>{const k=data.findIndex(x=>JSON.stringify(x)===item);close();if(k>=0)delAt(k,$('month').value)};
+$('lang').addEventListener('click',hint);hint();
 })();</script>
 </body>
 </html>
