@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinary">
+<title>Dinary</title>
+<meta name="claude:search" content="تطبيق عربي لمتابعة المدخول والمصاريف الشهرية بالدينار العراقي. يسجل المستخدم المبالغ حسب التصنيف ويرى المتبقي وتحليل الصرف ومقارنته بالشهر السابق.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#d9e4ee;--card:#fff;--ink:#14233a;--mute:#56657c;--line:#d3dde8;--main:#1d4f91;--bad:#b03a2e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--card:#17263d;--bg:#0c1626;--ink:#eceef0;--mute:#9aa0a8;--line:#2c3036;--main:#8db8f0;--bad:#f09185;color-scheme:dark}}
+:root[data-theme="dark"]{--card:#17263d;--bg:#0c1626;--ink:#eceef0;--mute:#9aa0a8;--line:#2c3036;--main:#8db8f0;--bad:#f09185;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 "Alexandria",Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:600px;margin:auto;padding:20px}
+h1{font-size:20px;font-weight:600;margin:0}h2{font-size:17px;font-weight:600;margin:0 0 14px}
+section{background:var(--card);border-radius:8px;padding:20px;margin-top:14px}
+#sum{background:#173a66;color:#fff;--mute:#c4d4ea;--bad:#ffb4a9}
+h2{color:var(--main)}
+header,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-width:0;width:100%}
+button{cursor:pointer;width:auto}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.on,#add{background:var(--main);color:var(--card);border-color:var(--main)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.big{font-size:36px;font-weight:600;margin-bottom:8px}
+.neg{color:var(--bad)}.mute{color:var(--mute);font-size:13px}
+.bar{height:3px;background:var(--line);margin:4px 0 14px}
+.bar i{display:block;height:100%;background:var(--main)}
+ul{list-style:none;margin:0;padding:0}
+li{border-bottom:1px solid var(--line);padding:11px 0}
+li button{border:0;padding:4px 6px;font-size:13px;color:var(--main)}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:12px}label.chk input{width:17px;height:17px;accent-color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Dinary</h1><button id="lang">English</button><input type="month" id="month" style="width:auto" aria-label="الشهر"></header>
+<p id="sync" class="mute" role="status"></p>
+<section id="sum"></section>
+<section>
+<h2 id="fh">إضافة مبلغ</h2>
+<div class="row"><button id="tExp" class="on" style="flex:1">مصروف</button><button id="tInc" style="flex:1">مدخول</button></div>
+<div class="grid">
+<input id="amt" inputmode="decimal" placeholder="المبلغ بالدينار" aria-label="المبلغ">
+<select id="cat" aria-label="التصنيف"></select>
+<input id="date" type="date" aria-label="التاريخ">
+<input id="note" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
+</div>
+<label class="chk"><input type="checkbox" id="rec">ثابت شهرياً (يتكرر كل شهر)</label>
+<div class="row" style="margin-top:8px"><span id="msg" class="mute" role="status"></span><span class="row"><button id="cancel" hidden>إلغاء</button><button id="add">إضافة</button></span></div>
+</section>
+<section><h2>المدخول</h2><ul id="incList"></ul></section>
+<section><h2 id="dh">ديون أطلبها</h2>
+<div class="grid"><input id="dAmt" inputmode="decimal" placeholder="المبلغ بالدينار" aria-label="مبلغ الدين"><input id="dFor" placeholder="مقابل شنو؟" aria-label="مقابل شنو"><input id="dDate" type="date" lang="en" aria-label="تاريخ الدين"><input id="dNote" placeholder="ملاحظات: الدين يخص شنو؟" aria-label="ملاحظات"></div>
+<div class="row" style="margin:8px 0"><span id="dMsg" class="mute" role="status"></span><span class="row"><button id="dCancel" hidden>إلغاء</button><button id="dAdd" class="on">إضافة دين</button></span></div>
+<div class="row"><b id="dTotal"></b><button id="dXls" hidden>تصدير Excel</button></div><ul id="dList"></ul></section>
+<section><h2>التحليل</h2><div id="ana"></div></section>
+<section><h2>المصاريف</h2><button id="undo" hidden>تراجع عن آخر حذف</button><ul id="list"></ul></section>
+<section>
+<details><summary>نسخة احتياطية</summary>
+<p class="mute">بياناتك محفوظة على هذا الجهاز. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.</p>
+<textarea id="bk" rows="4" dir="ltr" aria-label="نص النسخة"></textarea>
+<div class="row" style="justify-content:start;margin-top:8px"><button id="exp">إظهار النسخة</button><button id="imp">استرجاع</button></div>
+</details>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const EXP=['طعام','بانزين','اشتراكات النت','مصاريف العائلة','مولدة كهرباء','دهن السيارة','تصليح السيارة','دراسة','مواصلات','ملابس','إيجار وأقساط','ترفيه','غيرها'];
+const INC=['القلب','العين','افالون','الصيدلية'];
+const $=id=>document.getElementById(id);
+let en=false;try{en=localStorage.getItem('masareefi-lang')==='en'}catch(e){}
+const L=(a,b)=>en?b:a;
+const EN={'طعام':'Food','بانزين':'Petrol','اشتراكات النت':'Internet','مصاريف العائلة':'Family','مولدة كهرباء':'Generator','دهن السيارة':'Car oil','تصليح السيارة':'Car repair','صحة وأدوية':'Health and medicines','دراسة':'Study','مواصلات':'Transport','ملابس':'Clothes','إيجار وأقساط':'Rent and instalments','ترفيه':'Leisure','غيرها':'Other','القلب':'Al-Qalb','العين':'Al-Ayen','افالون':'Avalon','الصيدلية':'Pharmacy','شركة افالون':'Avalon company'};
+const C=c=>en&&EN[c]||c;
+const KEY='masareefi';
+let data=[],type='exp',removed=null,canSave=true;
+const valid=a=>Array.isArray(a)&&a.every(x=>x&&x.a>0&&typeof x.d==='string'&&(x.t==='exp'||x.t==='inc'));
+try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);if(!valid(p))throw 0;data=p}}catch(e){canSave=false}
+const save=()=>{push();try{if(!canSave)throw 0;localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('msg').textContent=L('تعذر الحفظ، خذ نسخة احتياطية قبل الإغلاق.','Could not save. Take a backup before closing.')}};
+const fmt=n=>Math.round(n).toLocaleString('en-US')+L(' د.ع',' IQD');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date(),today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+$('date').value=today;$('month').value=today.slice(0,7);
+function setType(t){type=t;$('tExp').className=t==='exp'?'on':'';$('tInc').className=t==='inc'?'on':'';$('cat').innerHTML=(t==='exp'?EXP:INC).map(c=>`<option value="${c}">${C(c)}</option>`).join('')}
+const of=(m,t)=>data.filter(x=>x.t===t&&(x.r?x.d.slice(0,7)<=m&&(!x.e||m<=x.e):x.d.startsWith(m)));
+const prev=m=>{const [y,mo]=m.split('-').map(Number);return mo===1?(y-1)+'-12':y+'-'+pad(mo-1)};
+let editing=null;
+function reset(){editing=null;$('amt').value=$('note').value='';$('rec').checked=false;$('date').disabled=false;$('date').value=today;$('cancel').hidden=true;$('add').textContent=L('إضافة','Add');$('fh').textContent=L('إضافة مبلغ','Add amount');setType(type)}
+const total=a=>a.reduce((s,x)=>s+x.a,0);
+const group=a=>a.reduce((o,x)=>(o[x.c]=(o[x.c]||0)+x.a,o),{});
+function render(){
+ data.forEach(x=>{if(x.c==='فواتير وكهرباء ومولدة')x.c='مولدة كهرباء'});
+ const m=$('month').value,e=of(m,'exp'),i=of(m,'inc'),E=total(e),I=total(i),left=I-E;
+ $('sum').innerHTML=`<div class="mute">${L('المتبقي من هذا الشهر','Left this month')}</div><div class="big ${left<0?'neg':''}"><bdi>${left<0?'-':''}${fmt(Math.abs(left))}</bdi></div><div class="row"><span>${L('المدخول','Income')}: ${fmt(I)}</span><span>${L('المصروف','Expenses')}: ${fmt(E)}</span></div>`;
+ const cats=Object.entries(group(e)).sort((a,b)=>b[1]-a[1]);
+ let h='';
+ if(!E)h=L('<p class="mute">أضف أول مصروف حتى يظهر التحليل.</p>','<p class="mute">Add an expense to see the analysis.</p>');
+ else{
+  h=cats.map(([c,v])=>`<div class="row"><span>${esc(C(c))}</span><span class="mute">${fmt(v)}${L('، ',', ')}${Math.round(v/E*100)}%</span></div><div class="bar"><i style="width:${v/E*100}%"></i></div>`).join('');
+  const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate(),cur=m===today.slice(0,7),n=cur?now.getDate():days;
+  const F=total(e.filter(x=>x.r)),V=E-F;
+  const tips=[L(`أكبر باب صرف: ${esc(cats[0][0])} بنسبة ${Math.round(cats[0][1]/E*100)}%.`,`Top category: ${esc(C(cats[0][0]))}, ${Math.round(cats[0][1]/E*100)}%.`),L(`المصاريف الثابتة: ${fmt(F)}، والمتغيرة: ${fmt(V)}.`,`Fixed: ${fmt(F)}, variable: ${fmt(V)}.`),L(`معدل الصرف اليومي المتغير: ${fmt(V/n)}.`,`Daily variable spending: ${fmt(V/n)}.`)];
+  if(I)tips.push(left>=0?L(`صرفت ${Math.round(E/I*100)}% من المدخول، وباقي ${Math.round(left/I*100)}%.`,`You spent ${Math.round(E/I*100)}% of income; ${Math.round(left/I*100)}% is left.`):L(`<span class="neg">المصروف أعلى من المدخول بمقدار ${fmt(-left)}.</span>`,`<span class="neg">Expenses exceed income by ${fmt(-left)}.</span>`));
+  else tips.push(L('أضف المدخول حتى تظهر نسبة الادخار.','Add income to see your savings rate.'));
+  if(cur&&n>=7)tips.push(L(`إذا استمر الصرف بنفس المعدل يصل نهاية الشهر إلى ${fmt(F+V/n*days)} تقريباً.`,`At this rate the month will end near ${fmt(F+V/n*days)}.`));
+  const pm=prev(m),pe=of(pm,'exp'),P=total(pe);
+  if(P){
+   const d=E-P,pg=group(pe);
+   tips.push(L(`مقارنة بكامل الشهر السابق: ${d>0?'زيادة':'نقصان'} ${fmt(Math.abs(d))} (${Math.round(Math.abs(d)/P*100)}%).`,`Versus all of last month: ${d>0?'up':'down'} ${fmt(Math.abs(d))} (${Math.round(Math.abs(d)/P*100)}%).`));
+   const up=cats.map(([c,v])=>[c,v-(pg[c]||0)]).sort((a,b)=>b[1]-a[1])[0];
+   if(up[1]>0)tips.push(L(`أكثر تصنيف ازداد: ${esc(up[0])} بمقدار ${fmt(up[1])}.`,`Biggest increase: ${esc(C(up[0]))}, ${fmt(up[1])}.`));
+  }
+  h+='<ul>'+tips.map(t=>`<li>${t}</li>`).join('')+'</ul>';
+ }
+ $('ana').innerHTML=h;
+ const rows=(a,none)=>[...a].sort((p,q)=>q.d.localeCompare(p.d)).map(x=>`<li class="row"><span>${esc(C(x.c))}${x.n?L('، ',', ')+esc(x.n):''}<br><span class="mute">${x.r?L('ثابت شهرياً','Monthly'):esc(x.d)}</span></span><span class="row"><b class="${x.t==='inc'?'':'neg'}">${x.t==='inc'?L('وارد','In'):L('صرف','Out')} ${fmt(x.a)}</b><button data-edit="${data.indexOf(x)}">${L('تعديل','Edit')}</button><button data-id="${data.indexOf(x)}">${x.r?L('إيقاف','Stop'):L('حذف','Delete')}</button></span></li>`).join('')||`<li class="mute">${none}</li>`;
+ $('incList').innerHTML=rows(i,L('لا يوجد مدخول في هذا الشهر.','No income this month.'));
+ $('list').innerHTML=rows(e,L('لا توجد مصاريف في هذا الشهر.','No expenses this month.'));
+}
+$('tExp').onclick=()=>setType('exp');$('tInc').onclick=()=>setType('inc');
+$('month').onchange=()=>{if(!$('month').value)$('month').value=today.slice(0,7);reset();render()};
+$('cancel').onclick=()=>{reset();$('msg').textContent=''};
+$('add').onclick=()=>{
+ const raw=$('amt').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,''),a=Number(raw),d=$('date').value,m=$('month').value;
+ if(!(a>0)||!isFinite(a)||!d){$('msg').textContent=L('اكتب مبلغاً صحيحاً وحدد التاريخ.','Enter a valid amount and date.');return}
+ const x={t:type,a,c:$('cat').value,d,n:$('note').value.trim()};
+ if($('rec').checked)x.r=true;
+ if(editing===null)data.push(x);
+ else{
+  const o=data[editing];
+  if(o.r){if(x.r&&o.e)x.e=o.e;if(o.d.slice(0,7)<m){o.e=prev(m);data.push(x)}else data[editing]=x}
+  else data[editing]=x;
+ }
+ $('msg').textContent=editing===null?L('تمت الإضافة.','Added.'):L('تم حفظ التعديل.','Changes saved.');
+ if(!(editing!==null&&x.r))$('month').value=d.slice(0,7);
+ reset();save();render();
+};
+$('incList').onclick=$('list').onclick=ev=>{
+ const {id,edit}=ev.target.dataset,m=$('month').value;
+ if(edit!==undefined){
+  const x=data[+edit];setType(x.t);editing=+edit;
+  if(![...$('cat').options].some(o=>o.value===x.c))$('cat').add(new Option(x.c,x.c));
+  $('cat').value=x.c;$('amt').value=commas(x.a);$('note').value=x.n||'';$('rec').checked=!!x.r;
+  $('date').value=x.r&&x.d.slice(0,7)<m?m+'-01':x.d;$('date').disabled=!!x.r;
+  $('cancel').hidden=false;$('add').textContent=L('حفظ التعديل','Save changes');$('fh').textContent=L('تعديل المبلغ','Edit amount');
+  $('msg').textContent=x.r?L('التعديل يسري من هذا الشهر وما بعده.','Changes apply from this month on.'):'';
+  $('fh').scrollIntoView();return;
+ }
+ if(id===undefined)return;
+ removed=JSON.stringify(data);const x=data[+id];
+ if(x.r&&x.d.slice(0,7)<m)x.e=prev(m);else data.splice(+id,1);
+ reset();$('undo').hidden=false;save();render();
+};
+$('undo').onclick=()=>{data=JSON.parse(removed);$('undo').hidden=true;reset();save();render()};
+const DKEY='masareefi-debts';
+const validD=a=>Array.isArray(a)&&a.every(x=>x&&x.a>0&&typeof x.w==='string');
+let debts=[],dEdit=null,dSafe=true;
+try{const s=localStorage.getItem(DKEY);if(s){const p=JSON.parse(s);if(!validD(p))throw 0;debts=p}}catch(e){dSafe=false}
+const dSave=()=>{push();try{if(!dSafe)throw 0;localStorage.setItem(DKEY,JSON.stringify(debts))}catch(e){$('dMsg').textContent=L('تعذر الحفظ، خذ نسخة احتياطية قبل الإغلاق.','Could not save. Take a backup before closing.')}};
+function dReset(){dEdit=null;$('dAmt').value='';$('dFor').value='';$('dDate').value=today;$('dNote').value='';$('dCancel').hidden=true;$('dAdd').textContent=L('إضافة دين','Add debt')}
+function dRender(){
+ $('dTotal').textContent=L('مجموع الباقي عند الناس: ','Still owed to you: ')+fmt(total(debts.filter(x=>!x.p)));
+ $('dList').innerHTML=debts.map((x,k)=>`<li class="row"><span><b>${fmt(x.a)}</b>${L('، ',', ')}${esc(C(x.f||x.w)||L('بدون تفاصيل','No details'))}${x.d?` <span class="mute" dir="ltr">${esc(x.d)}</span>`:''}${x.p?` <span class="mute">${L('(مسدد)','(paid)')}</span>`:''}${x.n?`<br><span class="mute">${esc(x.n)}</span>`:''}</span><span class="row"><button data-a="pay" data-k="${k}">${x.p?L('غير مسدد','Mark unpaid'):L('تم التسديد','Mark paid')}</button><button data-a="edit" data-k="${k}">${L('تعديل','Edit')}</button><button data-a="del" data-k="${k}">${x.sure?L('تأكيد الحذف','Confirm delete'):L('حذف','Delete')}</button></span></li>`).join('')||L('<li class="mute">لا توجد ديون مسجلة.</li>','<li class="mute">No debts recorded.</li>');
+}
+$('dAdd').onclick=()=>{
+ const a=Number($('dAmt').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,''));
+ if(!(a>0)||!isFinite(a)||!$('dFor').value.trim()){$('dMsg').textContent=L('اكتب المبلغ ومنو اللي تطلبه.','Enter the amount and who owes you.');return}
+ const x={w:'',a,f:$('dFor').value.trim()===C('شركة افالون')?'شركة افالون':$('dFor').value.trim(),d:$('dDate').value,n:$('dNote').value.trim()};
+ if(dEdit===null)debts.push(x);else debts[dEdit]={...x,p:debts[dEdit].p};
+ $('dMsg').textContent=L('تم الحفظ.','Saved.');dReset();dSave();dRender();
+};
+$('dCancel').onclick=()=>{dReset();$('dMsg').textContent=''};
+$('dList').onclick=ev=>{
+ const {a,k}=ev.target.dataset;if(!a)return;const x=debts[+k];
+ if(a==='edit'){dEdit=+k;$('dAmt').value=commas(x.a);$('dFor').value=C(x.f||x.w||'');$('dDate').value=x.d||'';$('dNote').value=x.n||'';$('dCancel').hidden=false;$('dAdd').textContent=L('حفظ التعديل','Save changes');$('dh').scrollIntoView();return}
+ if(a==='del'&&!x.sure){debts.forEach(y=>delete y.sure);x.sure=true;dRender();return}
+ if(a==='del')debts.splice(+k,1);else x.p=!x.p;
+ dReset();dSave();dRender();
+};
+dReset();dRender();
+$('exp').onclick=()=>{$('bk').value=JSON.stringify({data,debts});$('bk').select()};
+$('imp').onclick=()=>{try{let p=JSON.parse($('bk').value);if(!Array.isArray(p)){if(!validD(p.debts)||!valid(p.data))throw 0;debts=p.debts;dSafe=true;dReset();dSave();dRender();p=p.data}if(!valid(p))throw 0;data=p;canSave=true;reset();$('undo').hidden=true;$('msg').textContent=L('تم الاسترجاع.','Restored.');save();render()}catch(e){$('msg').textContent=L('نص النسخة غير صحيح.','Backup text is not valid.')}};
+const TX=[['h1','Dinary','Dinary'],['#tExp','مصروف','Expense'],['#tInc','مدخول','Income'],['#incList','المدخول','Income','h'],['#ana','التحليل','Analysis','h'],['#list','المصاريف','Expenses','h'],['#dh','ديون أطلبها','Owed to me'],['label.chk','ثابت شهرياً (يتكرر كل شهر)','Fixed monthly (repeats)','l'],['#cancel','إلغاء','Cancel'],['#dCancel','إلغاء','Cancel'],['#undo','تراجع عن آخر حذف','Undo last delete'],['summary','نسخة احتياطية','Backup'],['details p','بياناتك محفوظة على هذا الجهاز. انسخ النص واحفظه عندك، أو الصق نسخة سابقة واضغط استرجاع.','Your data is stored on this device. Copy the text to keep it, or paste a backup and press Restore.'],['#dXls','تصدير Excel','Export to Excel'],['#exp','إظهار النسخة','Show backup'],['#imp','استرجاع','Restore'],['#amt','المبلغ بالدينار','Amount (IQD)','p'],['#note','ملاحظة (اختياري)','Note (optional)','p'],['#dAmt','المبلغ بالدينار','Amount (IQD)','p'],['#dNote','ملاحظات: الدين يخص شنو؟','Notes: what is this debt for?','p'],['#dFor','منو اللي تطلبه؟','Who owes you?','p']];
+function lang(){
+ document.documentElement.lang=L('ar','en');document.documentElement.dir=L('rtl','ltr');
+ for(const [q,a,b,k] of TX){let el=document.querySelector(q);if(k==='h')el=el.closest('section').querySelector('h2');
+  if(k==='p'){el.placeholder=L(a,b);el.setAttribute('aria-label',L(a,b))}else if(k==='l')el.lastChild.textContent=L(a,b);else el.textContent=L(a,b)}
+ $('lang').textContent=L('English','العربية');$('msg').textContent=$('dMsg').textContent='';
+ reset();dReset();render();dRender();
+}
+let downloads=null;
+(async()=>{try{downloads=await window.claude?.use('downloads')}catch(e){}if(!downloads&&window.XLSX)downloads={save:async()=>{}};if(downloads&&window.XLSX)$('dXls').hidden=false})();
+$('dXls').onclick=async()=>{
+ if(!debts.length){$('dMsg').textContent=L('لا توجد ديون للتصدير.','No debts to export.');return}
+ try{
+  const ws=XLSX.utils.aoa_to_sheet([[L('التاريخ','Date'),L('المبلغ (د.ع)','Amount (IQD)'),L('مقابل','For'),L('الحالة','Status'),L('ملاحظات','Notes')],...debts.map(x=>[x.d||'',x.a,C(x.f||x.w||''),x.p?L('مسدد','Paid'):L('غير مسدد','Unpaid'),x.n||'']),['',total(debts.filter(x=>!x.p)),L('مجموع الباقي','Total unpaid')]]);
+  ws['!cols']=[{wch:14},{wch:16},{wch:28},{wch:14},{wch:36}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,L('الديون','Debts'));
+  wb.Workbook={Views:[{RTL:!en}]};
+  XLSX.writeFile(wb,'debts-'+today+'.xlsx');
+ }catch(e){$('dMsg').textContent=L('ما تم تنزيل الملف.','The file was not downloaded.')}
+};
+const commas=v=>{const [i,...r]=String(v).split('.');return i.replace(/\B(?=(\d{3})+$)/g,',')+(r.length?'.'+r.join(''):'')};
+for(const id of ['amt','dAmt'])$(id).addEventListener('input',ev=>{const f=ev.target,clean=s=>s.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)&15).replace(/٫/g,'.').replace(/[^0-9.]/g,''),left=clean(f.value.slice(0,f.selectionStart)).length;f.value=commas(clean(f.value));let p=0;for(let n=0;p<f.value.length&&n<left;p++)if(f.value[p]!==',')n++;f.setSelectionRange(p,p)});
+for(const id of ['date','month'])$(id).lang='en';
+$('lang').onclick=()=>{en=!en;try{localStorage.setItem('masareefi-lang',en?'en':'ar')}catch(e){}lang()};
+let col=null,ready=false,cloudMode=true,busy=0,latest=null,queue=Promise.resolve(),state=['',''];
+const sent={};
+const status=(a,b)=>{state=[a,b];$('sync').textContent=L(a,b)};
+const docsNow=()=>{const o={};for(const k in sent)if(k!=='debts')o[k]=[];for(const x of data)(o['m-'+x.d.slice(0,7)]||=[]).push(x);o.debts=debts.map(({sure,...x})=>x);return o};
+function push(){
+ if(!col||!ready)return;
+ for(const [k,items] of Object.entries(docsNow())){
+  const j=JSON.stringify(items);if(sent[k]===j||(!(k in sent)&&!items.length))continue;
+  sent[k]=j;busy++;status('جاري الحفظ…','Saving…');
+  queue=queue.then(()=>col.doc(k).set({items:JSON.parse(j)})).then(()=>{if(!--busy){status('محفوظ بحسابك ✓','Saved to your account ✓');if(latest)apply(latest)}},()=>{busy--;delete sent[k];status('ما انحفظ بالحساب. تأكد من الإنترنت وسوي أي تعديل أو أعد فتح التطبيق.','Not saved to your account. Check your connection.')});
+ }
+}
+function apply(snap){
+ if(snap.metadata.fromCache)return;
+ if(busy){latest=snap;return}
+ latest=null;
+ let nd=[],nb=[];const seen={};
+ for(const doc of snap.docs){const items=JSON.parse(JSON.stringify(doc.data().items||[]));seen[doc.id]=JSON.stringify(items);if(doc.id==='debts')nb=items;else nd.push(...items)}
+ if(!valid(nd)||!validD(nb)){status('بيانات الحساب غير مقروءة، لا تضيف شي.','Account data could not be read.');ready=false;return}
+ const changed=Object.keys({...seen,...sent}).some(k=>seen[k]!==sent[k]);
+ for(const k in sent)delete sent[k];Object.assign(sent,seen);
+ let moved=false;try{moved=!!localStorage.getItem('masareefi-moved')}catch(e){}
+ const first=!ready;ready=true;
+ if(first&&!moved){
+  const add=(cloud,local)=>{const h=new Set(cloud.map(x=>JSON.stringify(x)));return cloud.concat(local.filter(x=>!h.has(JSON.stringify(x))))};
+  nd=add(nd,data);nb=add(nb,debts);
+ }
+ if(changed||first){data=nd;debts=nb;$('undo').hidden=true;reset();dReset();render();dRender()}
+ status('محفوظ بحسابك ✓','Saved to your account ✓');
+ if(first&&!moved){push();queue.then(()=>{if(!busy&&Object.entries(docsNow()).every(([k,v])=>!v.length||sent[k]))try{localStorage.setItem('masareefi-moved','1')}catch(e){}})}
+}
+document.querySelector('main').addEventListener('click',ev=>{if(cloudMode&&!ready&&ev.target.closest('button:not(#lang)')){ev.stopPropagation();$('sync').scrollIntoView()}},true);
+$('lang').addEventListener('click',()=>status(...state));
+const local=()=>{cloudMode=false;status('بياناتك محفوظة على هذا الجهاز. خذ نسخة احتياطية بانتظام.','Data is saved on this device. Back it up regularly.')};
+(async()=>{
+ try{
+  const db=await window.claude?.use('db'),user=await window.claude?.use('user'),id=user&&await user.id();
+  if(!db||!id)return local();
+  col=db.collection('data/users/'+id);
+  const t=setTimeout(()=>{if(!ready)status('ما گدرت أوصل لبياناتك بعد. تأكد من الإنترنت.','Cannot reach your data yet. Check your connection.')},10000);
+  col.limit(1000).onSnapshot(q=>{apply(q);if(ready)clearTimeout(t)},()=>{ready=false;status('انقطع الاتصال بالحساب. أعد فتح التطبيق.','Lost connection to your account. Reopen the app.')});
+ }catch(e){local()}
+})();
+lang();status(...state);
+</script>
+</body>
+</html>
